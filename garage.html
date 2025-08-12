@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}Гараж - Управление Автобизнесом{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-12">
+        <h1 class="display-6 mb-4">
+            <i class="fas fa-garage me-2"></i>
+            Управление гаражом
+        </h1>
+    </div>
+</div>
+
+<!-- Добавление нового автомобиля -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-plus me-2"></i>
+            Добавить автомобиль
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="POST" action="{{ url_for('add_car') }}">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label for="brand" class="form-label">Марка *</label>
+                    <input type="text" class="form-control" id="brand" name="brand" required>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="model" class="form-label">Модель *</label>
+                    <input type="text" class="form-control" id="model" name="model" required>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label for="year" class="form-label">Год *</label>
+                    <input type="number" class="form-control" id="year" name="year" min="1900" max="2030" required>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="vin" class="form-label">VIN номер</label>
+                    <input type="text" class="form-control" id="vin" name="vin" maxlength="17">
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-10 mb-3">
+                    <label for="description" class="form-label">Описание</label>
+                    <textarea class="form-control" id="description" name="description" rows="2"></textarea>
+                </div>
+                <div class="col-md-2 mb-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-plus me-1"></i>
+                        Добавить
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Список автомобилей -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-list me-2"></i>
+            Автомобили в гараже
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if cars %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Марка/Модель</th>
+                            <th>Год</th>
+                            <th>VIN</th>
+                            <th>Статус</th>
+                            <th>Описание</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for car in cars %}
+                        <tr>
+                            <td>{{ car.id }}</td>
+                            <td><strong>{{ car.brand }} {{ car.model }}</strong></td>
+                            <td>{{ car.year }}</td>
+                            <td><code>{{ car.vin or 'Не указан' }}</code></td>
+                            <td>
+                                {% if car.status == 'active' %}
+                                    <span class="badge bg-success">Активный</span>
+                                {% elif car.status == 'rented' %}
+                                    <span class="badge bg-warning">В аренде</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ car.status }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ car.description or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="fas fa-car fa-3x mb-3"></i>
+                <p>Автомобили не добавлены</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Добавление расхода -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-receipt me-2"></i>
+            Добавить расход
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if cars %}
+            <form method="POST" action="{{ url_for('add_expense') }}">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label for="expense_car_id" class="form-label">Автомобиль *</label>
+                        <select class="form-select" id="expense_car_id" name="car_id" required>
+                            <option value="">Выберите автомобиль</option>
+                            {% for car in cars %}
+                                <option value="{{ car.id }}">{{ car.brand }} {{ car.model }} ({{ car.year }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label for="expense_date" class="form-label">Дата *</label>
+                        <input type="date" class="form-control" id="expense_date" name="date" required>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label for="expense_amount" class="form-label">Сумма *</label>
+                        <input type="number" class="form-control" id="expense_amount" name="amount" step="0.01" min="0" required>
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label for="expense_category" class="form-label">Категория *</label>
+                        <select class="form-select" id="expense_category" name="category" required>
+                            <option value="">Выберите категорию</option>
+                            <option value="топливо">Топливо</option>
+                            <option value="ремонт">Ремонт</option>
+                            <option value="запчасти">Запчасти</option>
+                            <option value="обслуживание">Обслуживание</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 mb-3 d-flex align-items-end">
+                        <button type="submit" class="btn btn-primary w-100">
+                            <i class="fas fa-plus me-1"></i>
+                            Добавить
+                        </button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-10 mb-3">
+                        <label for="expense_description" class="form-label">Описание</label>
+                        <input type="text" class="form-control" id="expense_description" name="description">
+                    </div>
+                </div>
+            </form>
+        {% else %}
+            <div class="alert alert-warning">
+                Для добавления расходов сначала добавьте автомобили
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Фильтры для расходов -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-filter me-2"></i>
+            Фильтры расходов
+        </h5>
+    </div>
+    <div class="card-body">
+        <form method="GET">
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label for="filter_car_id" class="form-label">Автомобиль</label>
+                    <select class="form-select" id="filter_car_id" name="car_id">
+                        <option value="">Все автомобили</option>
+                        {% for car in cars %}
+                            <option value="{{ car.id }}" {% if request.args.get('car_id') == car.id|string %}selected{% endif %}>
+                                {{ car.brand }} {{ car.model }} ({{ car.year }})
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label for="date_from" class="form-label">Дата с</label>
+                    <input type="date" class="form-control" id="date_from" name="date_from" value="{{ request.args.get('date_from', '') }}">
+                </div>
+                <div class="col-md-2 mb-3">
+                    <label for="date_to" class="form-label">Дата по</label>
+                    <input type="date" class="form-control" id="date_to" name="date_to" value="{{ request.args.get('date_to', '') }}">
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label for="filter_category" class="form-label">Категория</label>
+                    <select class="form-select" id="filter_category" name="category">
+                        <option value="">Все категории</option>
+                        <option value="топливо" {% if request.args.get('category') == 'топливо' %}selected{% endif %}>Топливо</option>
+                        <option value="ремонт" {% if request.args.get('category') == 'ремонт' %}selected{% endif %}>Ремонт</option>
+                        <option value="запчасти" {% if request.args.get('category') == 'запчасти' %}selected{% endif %}>Запчасти</option>
+                        <option value="обслуживание" {% if request.args.get('category') == 'обслуживание' %}selected{% endif %}>Обслуживание</option>
+                    </select>
+                </div>
+                <div class="col-md-2 mb-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-outline-primary w-100">
+                        <i class="fas fa-search me-1"></i>
+                        Применить
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- История расходов -->
+<div class="card">
+    <div class="card-header">
+        <h5 class="mb-0">
+            <i class="fas fa-history me-2"></i>
+            История расходов
+        </h5>
+    </div>
+    <div class="card-body">
+        {% if expenses %}
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Автомобиль</th>
+                            <th>Категория</th>
+                            <th>Сумма</th>
+                            <th>Описание</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                        <tr>
+                            <td>{{ expense.date.strftime('%d.%m.%Y') }}</td>
+                            <td>
+                                <strong>{{ expense.car.brand }} {{ expense.car.model }}</strong>
+                                <br>
+                                <small class="text-muted">({{ expense.car.year }})</small>
+                            </td>
+                            <td>
+                                <span class="badge 
+                                    {% if expense.category == 'топливо' %}bg-primary
+                                    {% elif expense.category == 'ремонт' %}bg-danger
+                                    {% elif expense.category == 'запчасти' %}bg-warning
+                                    {% else %}bg-info{% endif %}">
+                                    {{ expense.category.title() }}
+                                </span>
+                            </td>
+                            <td><strong>{{ "%.2f"|format(expense.amount) }} ₽</strong></td>
+                            <td>{{ expense.description or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="text-center py-4 text-muted">
+                <i class="fas fa-receipt fa-3x mb-3"></i>
+                <p>Расходы не найдены</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Автоматическая установка текущей даты для расходов
+document.addEventListener('DOMContentLoaded', function() {
+    const dateInput = document.getElementById('expense_date');
+    if (dateInput && !dateInput.value) {
+        const today = new Date().toISOString().split('T')[0];
+        dateInput.value = today;
+    }
+});
+</script>
+{% endblock %}
